@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minority Report — Orquestador Supply Chain</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue: #434CE4;
+    --blue-hover: #3A42C4;
+    --text-primary: #282834;
+    --text-secondary: #646587;
+    --text-disabled: #9C9EBF;
+    --border: #D0D4E6;
+    --gray-light: #F0F2FA;
+    --gray-bg: #FAFBFF;
+    --white: #FFFFFF;
+    --green: #00A650;
+    --orange: #FF7733;
+    --red: #F23D4F;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--gray-bg); color: var(--text-primary); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+  .header { height: 48px; background: var(--white); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; flex-shrink: 0; z-index: 100; }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-logo { font-weight: 700; font-size: 15px; color: var(--text-primary); letter-spacing: -0.3px; }
+  .header-right { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+  .header-right:hover { background: var(--gray-light); }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; color: white; font-size: 11px; font-weight: 600; }
+  .menu-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; cursor: pointer; color: var(--text-secondary); }
+  .menu-btn:hover { background: var(--gray-light); }
+
+  .main { display: flex; flex: 1; overflow: hidden; }
+  .left-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .right-sidebar { width: 440px; flex-shrink: 0; background: var(--white); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+
+  .panel-header { padding: 16px 20px 0; }
+  .panel-title { font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; }
+
+  .kpi-row { display: flex; gap: 12px; padding: 0 20px 14px; }
+  .kpi-card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .kpi-card-main { flex: 0 0 220px; }
+  .kpi-card-velocity { flex: 1; }
+  .kpi-label { font-size: 11px; color: var(--text-secondary); font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px; }
+  .kpi-value { font-size: 28px; font-weight: 700; color: var(--text-primary); line-height: 1; }
+  .kpi-sub-label { font-size: 11px; color: var(--text-secondary); margin-top: 6px; }
+  .kpi-sub-value { font-size: 15px; font-weight: 700; color: var(--blue); }
+  .kpi-link { font-size: 11px; color: var(--blue); font-weight: 500; cursor: pointer; margin-top: 6px; display: inline-block; }
+  .kpi-link:hover { text-decoration: underline; }
+
+  .vel-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .vel-table th { color: var(--text-secondary); font-weight: 500; text-align: right; padding: 2px 8px; font-size: 11px; }
+  .vel-table th:first-child { text-align: left; padding-left: 0; }
+  .vel-table td { text-align: right; padding: 3px 8px; color: var(--text-primary); font-weight: 500; }
+  .vel-table td:first-child { text-align: left; padding-left: 0; color: var(--text-secondary); font-weight: 400; }
+  .vel-days { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+
+  .tabs-bar { display: flex; align-items: center; border-bottom: 1px solid var(--border); padding: 0 20px; background: var(--white); flex-shrink: 0; }
+  .tab-btn { font-size: 13px; font-weight: 500; color: var(--text-secondary); padding: 10px 16px; cursor: pointer; border: none; background: none; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s, border-color 0.15s; white-space: nowrap; font-family: inherit; }
+  .tab-btn:hover { color: var(--text-primary); }
+  .tab-btn.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 600; }
+
+  .tab-content { flex: 1; overflow: hidden; position: relative; }
+  .tab-pane { position: absolute; inset: 0; overflow: auto; opacity: 0; transform: translateX(8px); transition: opacity 0.25s ease, transform 0.25s ease; pointer-events: none; }
+  .tab-pane.active { opacity: 1; transform: translateX(0); pointer-events: all; }
+
+  .heatmap-wrapper { overflow: auto; height: 100%; padding-bottom: 8px; }
+  .heatmap-table { border-collapse: separate; border-spacing: 0; font-size: 12px; width: max-content; min-width: 100%; }
+  .heatmap-table th { background: var(--white); position: sticky; top: 0; z-index: 20; padding: 8px 10px; font-weight: 600; color: var(--text-secondary); font-size: 11px; text-align: center; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .heatmap-table th.col-node { text-align: left; left: 0; z-index: 30; min-width: 190px; max-width: 190px; }
+  .heatmap-table th.col-total { right: 0; z-index: 30; }
+  .heatmap-table th .date-sub { font-size: 10px; font-weight: 400; color: var(--text-disabled); display: block; }
+  .heatmap-table td { padding: 0; border-bottom: 1px solid rgba(208,212,230,0.5); text-align: center; }
+  .heatmap-table td.col-node { position: sticky; left: 0; background: var(--white); z-index: 10; text-align: left; border-right: 1px solid var(--border); }
+  .heatmap-table td.col-total { position: sticky; right: 0; background: var(--white); z-index: 10; border-left: 1px solid var(--border); font-weight: 600; color: var(--text-secondary); font-size: 11px; padding: 0 10px; }
+  .cell-inner { padding: 6px 8px; font-size: 11px; font-weight: 600; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; display: block; min-width: 64px; text-align: center; }
+  .cell-inner:hover { transform: scale(1.05); box-shadow: 0 2px 8px rgba(0,0,0,0.14); border-radius: 4px; z-index: 5; position: relative; }
+  .cell-overflow { background: rgba(242,61,79,0.12); color: #F23D4F; }
+  .cell-critical { background: rgba(255,119,51,0.12); color: #FF7733; }
+  .cell-warning { background: rgba(255,195,0,0.18); color: #92400E; }
+  .cell-normal { background: rgba(0,166,80,0.08); color: #00A650; }
+  .cell-under { background: #F0F2FA; color: #9C9EBF; }
+  .group-row td { background: #FAFBFF; }
+  .group-label { display: flex; align-items: center; gap: 6px; padding: 8px 12px; cursor: pointer; user-select: none; }
+  .group-label:hover { background: var(--gray-light); }
+  .group-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+  .group-count { font-size: 10px; color: var(--text-secondary); background: var(--gray-light); border-radius: 10px; padding: 1px 7px; font-weight: 500; }
+  .chevron { transition: transform 0.2s; flex-shrink: 0; }
+  .chevron.open { transform: rotate(90deg); }
+  .sub-label { padding: 5px 12px 5px 32px; font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; display: block; }
+  .sub-row td { background: var(--white); }
+
+  .tasks-wrapper { padding: 16px 20px; }
+  .tasks-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .tasks-table th { text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 600; color: var(--text-secondary); border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--white); }
+  .tasks-table td { padding: 8px 12px; border-bottom: 1px solid rgba(208,212,230,0.5); vertical-align: middle; }
+  .tasks-table tr:hover td { background: rgba(240,242,250,0.5); }
+  .status-pill { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .status-pending { background: rgba(0,0,0,0.05); color: #646587; }
+  .status-notified { background: rgba(67,76,228,0.1); color: #434CE4; }
+  .status-actioned { background: rgba(0,166,80,0.1); color: #00A650; }
+  .sat-badge { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .sat-overflow { background: rgba(242,61,79,0.1); color: #F23D4F; }
+  .sat-critical { background: rgba(255,119,51,0.1); color: #FF7733; }
+  .sat-normal { background: #F0F2FA; color: #646587; }
+  .notify-btn { background: var(--blue); color: white; border: none; border-radius: 6px; padding: 3px 12px; font-size: 11px; font-weight: 600; cursor: pointer; height: 24px; font-family: inherit; transition: background 0.15s; }
+  .notify-btn:hover { background: var(--blue-hover); }
+
+  .sidebar-header { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .sidebar-icon { width: 32px; height: 32px; background: var(--blue); border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .sidebar-title { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+  .sidebar-subtitle { font-size: 11px; color: var(--text-secondary); }
+
+  .chat-area { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth; }
+  .welcome-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; gap: 8px; }
+  .welcome-title { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+  .welcome-sub { font-size: 13px; color: var(--text-secondary); }
+  .msg-user { align-self: flex-end; background: var(--blue); color: white; border-radius: 16px 16px 4px 16px; padding: 10px 14px; max-width: 80%; font-size: 13px; line-height: 1.5; animation: fadeInUp 0.3s ease; }
+  .msg-bot { align-self: flex-start; background: var(--gray-light); color: var(--text-primary); border-radius: 4px 16px 16px 16px; padding: 10px 14px; max-width: 90%; font-size: 13px; line-height: 1.6; animation: fadeInUp 0.3s ease; }
+  .msg-bot strong { font-weight: 700; }
+  .msg-context { align-self: flex-start; background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; max-width: 95%; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); animation: slideInRight 0.3s ease; width: 100%; }
+  .context-title { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+  .context-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .context-label { color: var(--text-secondary); font-size: 11px; }
+  .context-insight { font-size: 11px; color: var(--text-secondary); margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; line-height: 1.5; }
+
+  .task-card-chat { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 2px 0; font-size: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); animation: fadeInUp 0.25s ease; }
+  .task-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+  .task-card-node { font-weight: 700; color: var(--text-primary); font-size: 13px; }
+  .task-card-action { color: var(--text-secondary); margin-bottom: 6px; }
+  .task-card-footer { display: flex; align-items: center; justify-content: space-between; }
+  .task-card-team { font-size: 11px; color: var(--text-disabled); }
+  .task-card-impact { font-size: 11px; font-weight: 700; color: var(--blue); }
+  .task-notify-btn { background: var(--blue); color: white; border: none; border-radius: 6px; padding: 2px 10px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; transition: background 0.15s; }
+  .task-notify-btn:hover:not(:disabled) { background: var(--blue-hover); }
+  .task-notify-btn:disabled { opacity: 0.7; cursor: default; }
+
+  .network-summary { background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 2px 0; font-size: 12px; width: 100%; animation: fadeInUp 0.3s ease; }
+  .net-stat { display: flex; align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(208,212,230,0.4); }
+  .net-stat:last-child { border-bottom: none; }
+  .net-bar-wrap { height: 6px; background: #EEF0FA; border-radius: 3px; flex: 1; margin: 0 10px; overflow: hidden; }
+  .net-bar { height: 100%; border-radius: 3px; }
+
+  .followup-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; animation: fadeInUp 0.3s ease; }
+  .followup-pill { background: var(--white); border: 1px solid var(--border); color: var(--blue); font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 999px; cursor: pointer; transition: background 0.15s, border-color 0.15s; font-family: inherit; }
+  .followup-pill:hover { background: var(--gray-light); border-color: var(--blue); }
+
+  .typing-indicator { align-self: flex-start; display: flex; align-items: center; gap: 4px; background: var(--gray-light); border-radius: 4px 16px 16px 16px; padding: 10px 14px; animation: fadeInUp 0.3s ease; }
+  .typing-dot { width: 6px; height: 6px; background: var(--text-disabled); border-radius: 50%; animation: typingBounce 1.2s infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  .quick-actions { padding: 12px 16px; flex-shrink: 0; }
+  .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .quick-card { background: var(--gray-light); border-radius: 10px; padding: 10px 12px; cursor: pointer; transition: background 0.15s, transform 0.1s; display: flex; align-items: flex-start; gap: 8px; border: 1px solid transparent; }
+  .quick-card:hover { background: #E7E9F3; border-color: var(--border); transform: translateY(-1px); }
+  .quick-card-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .quick-card-text { font-size: 12px; font-weight: 500; color: var(--text-primary); line-height: 1.4; }
+
+  .input-bar { padding: 12px 16px; border-top: 1px solid var(--border); flex-shrink: 0; display: flex; align-items: center; gap: 8px; background: var(--white); }
+  .input-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--white); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-secondary); flex-shrink: 0; transition: background 0.15s; }
+  .input-btn:hover { background: var(--gray-light); }
+  .input-field { flex: 1; border: 1px solid var(--border); border-radius: 20px; padding: 7px 14px; font-size: 13px; font-family: inherit; color: var(--text-primary); outline: none; background: var(--gray-bg); transition: border-color 0.15s; }
+  .input-field:focus { border-color: var(--blue); background: var(--white); }
+  .input-field::placeholder { color: var(--text-disabled); }
+  .send-btn { width: 32px; height: 32px; border-radius: 8px; border: none; background: var(--blue); display: flex; align-items: center; justify-content: center; cursor: pointer; color: white; flex-shrink: 0; transition: background 0.15s, transform 0.1s; }
+  .send-btn:hover { background: var(--blue-hover); transform: scale(1.05); }
+
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideInRight { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes typingBounce { 0%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-5px); } }
+  @keyframes statusFade { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+  .status-anim { animation: statusFade 0.3s ease; }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-disabled); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <div class="menu-btn">
+      <svg width="18" height="14" viewBox="0 0 18 14" fill="none">
+        <rect width="18" height="2" rx="1" fill="#646587"/>
+        <rect y="6" width="18" height="2" rx="1" fill="#646587"/>
+        <rect y="12" width="18" height="2" rx="1" fill="#646587"/>
+      </svg>
+    </div>
+    <span class="header-logo">Minority Report</span>
+  </div>
+  <div class="header-right">
+    <div class="avatar">JG</div>
+    <span style="font-size:13px;font-weight:500;color:var(--text-primary)">Operador</span>
+    <svg width="12" height="8" viewBox="0 0 12 8" fill="none"><path d="M1 1.5l5 4 5-4" stroke="#646587" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+    <div class="panel-header">
+      <h1 class="panel-title">Estado de la red</h1>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="kpi-row">
+      <div class="kpi-card kpi-card-main">
+        <div class="kpi-label">Saturación de la red</div>
+        <div class="kpi-value">94<span style="font-size:16px;font-weight:600;color:var(--text-secondary)">%</span></div>
+        <div style="margin-top:10px;">
+          <div class="kpi-sub-label">Costo en riesgo</div>
+          <div class="kpi-sub-value">$12.4M</div>
+        </div>
+        <span class="kpi-link">+ ver desglose</span>
+      </div>
+      <div class="kpi-card kpi-card-velocity">
+        <div class="kpi-label" style="margin-bottom:8px;">Velocidad de entrega</div>
+        <table class="vel-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Same day</th>
+              <th>Next day</th>
+              <th>2 días</th>
+              <th>3 días+</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="vel-days">1.8d</span>&nbsp;<span style="font-size:10px;color:var(--text-secondary)">Actual</span></td>
+              <td><span style="color:#00A650;font-weight:600">8%</span></td>
+              <td><span style="color:#434CE4;font-weight:600">22%</span></td>
+              <td>38%</td>
+              <td><span style="color:var(--text-secondary)">32%</span></td>
+            </tr>
+            <tr>
+              <td><span class="vel-days">2.0d</span>&nbsp;<span style="font-size:10px;color:var(--text-secondary)">Sin dif.</span></td>
+              <td><span style="color:#00A650;font-weight:600">33%</span></td>
+              <td><span style="color:#434CE4;font-weight:600">42%</span></td>
+              <td>20%</td>
+              <td><span style="color:var(--text-secondary)">6%</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs-bar">
+      <button class="tab-btn active" onclick="switchTab('heatmap',this)">Mapa de alertas</button>
+      <button class="tab-btn" onclick="switchTab('tasks',this)">Accionables</button>
+    </div>
+
+    <div class="tab-content">
+      <div class="tab-pane active" id="tab-heatmap">
+        <div class="heatmap-wrapper"><div id="heatmapMount"></div></div>
+      </div>
+      <div class="tab-pane" id="tab-tasks">
+        <div class="tasks-wrapper" id="tasksMount"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT SIDEBAR -->
+  <div class="right-sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-icon">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+          <path d="M10 2l2.2 6H18l-4.9 3.6 1.9 5.9L10 14.2l-5 3.3 1.9-5.9L2 8h5.8L10 2z" fill="white"/>
+        </svg>
+      </div>
+      <div>
+        <div class="sidebar-title">Optimizador de red</div>
+        <div class="sidebar-subtitle">Supply Chain Copilot · Meli</div>
+      </div>
+    </div>
+
+    <div class="chat-area" id="chatArea">
+      <div class="welcome-state" id="welcomeState">
+        <div style="width:48px;height:48px;background:var(--gray-light);border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:4px;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3l2.4 6.5H21l-5.5 4 2.1 6.5L12 16l-5.6 4 2.1-6.5L3 9.5h6.6L12 3z" fill="#434CE4"/>
+          </svg>
+        </div>
+        <div class="welcome-title">Hola, Julia!</div>
+        <div class="welcome-sub">¿Cómo puedo ayudarte?</div>
+      </div>
+    </div>
+
+    <div id="quickActions">
+      <div class="quick-actions">
+        <div class="quick-grid">
+          <div class="quick-card" onclick="handleQuickAction('accionables')">
+            <span class="quick-card-icon">⚡</span>
+            <span class="quick-card-text">Accionables prioritarios</span>
+          </div>
+          <div class="quick-card" onclick="handleQuickAction('red')">
+            <span class="quick-card-icon">📊</span>
+            <span class="quick-card-text">¿Cómo está la red hoy?</span>
+          </div>
+          <div class="quick-card" onclick="handleQuickAction('overflow')">
+            <span class="quick-card-icon">⏱</span>
+            <span class="quick-card-text">¿Dónde hay riesgo de overflow?</span>
+          </div>
+          <div class="quick-card" onclick="handleQuickAction('costo')">
+            <span class="quick-card-icon">↘</span>
+            <span class="quick-card-text">Costo del diferimiento</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-bar">
+      <button class="input-btn" title="Adjuntar">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M7 1v12M1 7h12" stroke="#646587" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <input class="input-field" type="text" placeholder="Contame..." id="chatInput" onkeydown="if(event.key==='Enter')sendMessage()">
+      <button class="input-btn" title="Audio">
+        <svg width="12" height="16" viewBox="0 0 12 16" fill="none">
+          <rect x="3" y="1" width="6" height="9" rx="3" stroke="#646587" stroke-width="1.4"/>
+          <path d="M1 9C1 11.8 3.2 14 6 14s5-2.2 5-5" stroke="#646587" stroke-width="1.4" stroke-linecap="round"/>
+          <line x1="6" y1="14" x2="6" y2="16" stroke="#646587" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <button class="send-btn" onclick="sendMessage()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M12.5 7L1.5 1.5l2 5.5-2 5.5L12.5 7z" fill="white"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA ENGINE
+// ============================================================
+function seededRandom(seed) {
+  const x = Math.sin(seed + 1) * 10000;
+  return x - Math.floor(x);
+}
+
+const GROUPS = [
+  { id:'sellers',   name:'Sellers',             base:72,  nodes:['SEL-SP-01','SEL-SP-02','SEL-RJ-01','SEL-MG-01'] },
+  { id:'first',     name:'Primera Milla',        base:78,  nodes:['FM-SP-01','FM-SP-02','FM-RJ-01','FM-BH-01'] },
+  { id:'fulfill',   name:'Fulfillment',          base:96,  nodes:['FF-SP-01','FF-SP-02','FF-RJ-01','FF-MG-01','FF-PR-01'] },
+  { id:'xdock',     name:'Cross Docking',        base:88,  nodes:['XD-SP-01','XD-SP-02','XD-RJ-01','XD-MG-01'] },
+  { id:'sc',        name:'Service Center',       base:82,  nodes:['SC-SP-01','SC-RJ-01','SC-MG-01'] },
+  { id:'air',       name:'Linehaul Aéreo',       base:68,  nodes:['LA-SP-RJ','LA-SP-MG','LA-RJ-SP'] },
+  { id:'ground',    name:'Linehaul Terrestre',   base:105, nodes:['LT-SP-RJ','LT-SP-MG','LT-RJ-MG','LT-MG-SP'] },
+  { id:'lastmile',  name:'Última Milla',         base:98,  nodes:['UM-SP-01','UM-SP-02','UM-RJ-01','UM-MG-01','UM-PR-01'] },
+];
+
+function dayFactor(d) {
+  if (d <= 2) return 1.08;
+  if (d <= 4) return 1.00;
+  if (d <= 7) return 1.04;
+  return 0.97;
+}
+
+const TODAY = new Date(2026, 2, 27);
+function dateLabel(d) {
+  const dt = new Date(TODAY); dt.setDate(dt.getDate() + d);
+  const months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return dt.getDate() + '/' + months[dt.getMonth()];
+}
+
+let _seed = 1;
+function nextRand() { return seededRandom(_seed++); }
+
+const DATA = GROUPS.map(g => {
+  const days = Array.from({length:15}, (_, d) => {
+    const cap = 8000 + nextRand() * 12000;
+    const variation = (nextRand() - 0.5) * 18;
+    const sat = Math.max(5, g.base * dayFactor(d) + variation);
+    const satR = Math.round(sat);
+    const impact = sat > 100 ? (sat-100)/100*cap*0.3*150
+                 : sat < 60  ? (60-sat)/100*cap*0.1*150 : 0;
+    return { sat: satR, impact, cap: Math.round(cap) };
+  });
+  const total = days.reduce((s,c) => s + c.impact, 0);
+  return { ...g, days, total };
+});
+
+function fmtImpact(v) {
+  if (v <= 0) return '—';
+  if (v >= 1e6) return '$' + (v/1e6).toFixed(1) + 'M';
+  if (v >= 1e3) return '$' + Math.round(v/1000) + 'k';
+  return '$' + Math.round(v);
+}
+
+function cellLevel(sat) {
+  if (sat > 100) return 'overflow';
+  if (sat >= 80) return 'critical';
+  if (sat >= 60) return 'warning';
+  if (sat >= 40) return 'normal';
+  return 'under';
+}
+function cellClass(lvl) {
+  return {overflow:'cell-overflow',critical:'cell-critical',warning:'cell-warning',normal:'cell-normal',under:'cell-under'}[lvl];
+}
+
+// ============================================================
+// HEATMAP BUILD
+// ============================================================
+const expanded = {};
+
+function buildHeatmap() {
+  const mount = document.getElementById('heatmapMount');
+  const tbl = document.createElement('table');
+  tbl.className = 'heatmap-table';
+
+  // THEAD
+  const thead = document.createElement('thead');
+  const hr = document.createElement('tr');
+  let th = document.createElement('th'); th.className = 'col-node'; th.textContent = 'Milla / Nodo'; hr.appendChild(th);
+  for (let d = 0; d < 15; d++) {
+    th = document.createElement('th');
+    th.innerHTML = 'D' + d + '<span class="date-sub">' + dateLabel(d) + '</span>';
+    hr.appendChild(th);
+  }
+  th = document.createElement('th'); th.className = 'col-total'; th.textContent = 'Total'; hr.appendChild(th);
+  thead.appendChild(hr); tbl.appendChild(thead);
+
+  // TBODY
+  const tbody = document.createElement('tbody');
+  DATA.forEach(g => {
+    // Group row
+    const grow = document.createElement('tr');
+    grow.className = 'group-row';
+    const gntd = document.createElement('td'); gntd.className = 'col-node';
+    gntd.innerHTML = '<div class="group-label" onclick="toggleGroup(\'' + g.id + '\')">'
+      + '<svg class="chevron" id="chev-' + g.id + '" width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M3 2l4 3-4 3" stroke="#646587" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      + '<span class="group-name">' + g.name + '</span>'
+      + '<span class="group-count">' + g.nodes.length + '</span>'
+      + '</div>';
+    grow.appendChild(gntd);
+
+    for (let d = 0; d < 15; d++) {
+      const c = g.days[d];
+      const lvl = cellLevel(c.sat);
+      const td = document.createElement('td');
+      td.innerHTML = '<span class="cell-inner ' + cellClass(lvl) + '" onclick="onCell(\'' + g.id + '\',\'' + g.name + '\',' + d + ',' + c.sat + ',' + Math.round(c.impact) + ')">' + fmtImpact(c.impact) + '</span>';
+      grow.appendChild(td);
+    }
+    const gtot = document.createElement('td'); gtot.className = 'col-total'; gtot.textContent = fmtImpact(g.total); grow.appendChild(gtot);
+    tbody.appendChild(grow);
+
+    // Sub rows
+    g.nodes.forEach((node, ni) => {
+      const srow = document.createElement('tr');
+      srow.className = 'sub-row'; srow.id = 'sub-' + g.id + '-' + ni; srow.style.display = 'none';
+      const sntd = document.createElement('td'); sntd.className = 'col-node';
+      sntd.innerHTML = '<span class="sub-label">' + node + '</span>';
+      srow.appendChild(sntd);
+      let nodeTotal = 0;
+      for (let d = 0; d < 15; d++) {
+        const base = g.days[d];
+        const nseed = (g.id + node + d).split('').reduce((a,c) => a + c.charCodeAt(0), 0);
+        const nvar = (seededRandom(nseed) - 0.5) * 14;
+        const nsat = Math.max(5, base.sat + nvar);
+        const nsatR = Math.round(nsat);
+        const nimp = nsat > 100 ? (nsat-100)/100*base.cap*0.3*150/g.nodes.length
+                   : nsat < 60 ? (60-nsat)/100*base.cap*0.1*150/g.nodes.length : 0;
+        nodeTotal += nimp;
+        const lvl = cellLevel(nsatR);
+        const td = document.createElement('td');
+        td.innerHTML = '<span class="cell-inner ' + cellClass(lvl) + '" style="font-size:10px;padding:4px 6px;" onclick="onCell(\'' + g.id + '-' + ni + '\',\'' + node + '\',' + d + ',' + nsatR + ',' + Math.round(nimp) + ')">' + fmtImpact(nimp) + '</span>';
+        srow.appendChild(td);
+      }
+      const stot = document.createElement('td'); stot.className = 'col-total'; stot.style.fontSize = '11px'; stot.textContent = fmtImpact(nodeTotal); srow.appendChild(stot);
+      tbody.appendChild(srow);
+    });
+  });
+  tbl.appendChild(tbody);
+  mount.appendChild(tbl);
+}
+
+function toggleGroup(id) {
+  expanded[id] = !expanded[id];
+  const chev = document.getElementById('chev-' + id);
+  if (chev) { if (expanded[id]) chev.style.transform = 'rotate(90deg)'; else chev.style.transform = ''; }
+  const g = DATA.find(x => x.id === id);
+  g.nodes.forEach((_, ni) => {
+    const r = document.getElementById('sub-' + id + '-' + ni);
+    if (r) r.style.display = expanded[id] ? '' : 'none';
+  });
+}
+
+// ============================================================
+// TASKS TABLE
+// ============================================================
+const TASKS = [
+  { node:'Fulfillment SP-01',      sat:108, action:'Solicitar 45 unidades adicionales urgente',  team:'Ops Fulfillment', impact:'$2.8M', status:'pending' },
+  { node:'Última Milla SP-01',     sat:104, action:'Refuerzo de flotilla para D0-D1',           team:'Last Mile Ops',   impact:'$1.9M', status:'pending' },
+  { node:'Linehaul SP-RJ',         sat:102, action:'Activar capacidad contingente en ruta',     team:'Linehaul Ops',    impact:'$1.4M', status:'notified' },
+  { node:'Cross Docking SP-01',    sat:96,  action:'Redistribuir volumen a XD alternativo',     team:'Supply Planning', impact:'$980k', status:'pending' },
+  { node:'Service Center RJ-01',   sat:94,  action:'Notificar equipo para turno extra',         team:'SC Ops',          impact:'$720k', status:'actioned' },
+  { node:'Fulfillment SP-02',      sat:92,  action:'Optimizar picking routes en FF-SP-02',      team:'Ops Fulfillment', impact:'$560k', status:'pending' },
+  { node:'Linehaul SP-MG',         sat:89,  action:'Monitorear capacidad y alertar a D1',       team:'Linehaul Ops',    impact:'$410k', status:'notified' },
+  { node:'Primera Milla SP-01',    sat:86,  action:'Coordinar horario de recolección extra',    team:'First Mile Ops',  impact:'$310k', status:'pending' },
+  { node:'Cross Docking RJ-01',    sat:84,  action:'Verificar disponibilidad de bahías',        team:'Supply Planning', impact:'$240k', status:'pending' },
+  { node:'Service Center MG-01',   sat:81,  action:'Preparar cobertura de fin de semana',       team:'SC Ops',          impact:'$180k', status:'actioned' },
+];
+
+function satBadgeClass(sat) { return sat > 100 ? 'sat-overflow' : sat >= 75 ? 'sat-critical' : 'sat-normal'; }
+function statusLabel(s) { return {pending:'Pendiente',notified:'Notificado',actioned:'Accionado'}[s]; }
+function statusClass(s) { return {pending:'status-pending',notified:'status-notified',actioned:'status-actioned'}[s]; }
+
+function buildTaskRow(i) {
+  const t = TASKS[i];
+  const btn = t.status === 'pending'
+    ? '<button class="notify-btn" onclick="notifyTask(' + i + ')">Notificar</button>'
+    : '<span style="color:var(--text-disabled);font-size:11px;">—</span>';
+  return '<tr id="task-row-' + i + '">'
+    + '<td><div style="display:flex;flex-direction:column;gap:3px;">'
+    + '<span style="font-weight:600;font-size:12px;">' + t.node + '</span>'
+    + '<span class="sat-badge ' + satBadgeClass(t.sat) + '">' + t.sat + '%</span>'
+    + '</div></td>'
+    + '<td style="color:var(--text-secondary);max-width:220px;">' + t.action + '</td>'
+    + '<td style="white-space:nowrap;font-size:11px;color:var(--text-secondary);">' + t.team + '</td>'
+    + '<td><span class="status-pill ' + statusClass(t.status) + ' status-anim">' + statusLabel(t.status) + '</span></td>'
+    + '<td style="text-align:center;">' + btn + '</td>'
+    + '</tr>';
+}
+
+function buildTasks() {
+  const mount = document.getElementById('tasksMount');
+  let html = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">'
+    + '<div style="font-size:13px;font-weight:600;color:var(--text-primary)">Accionables del sistema'
+    + '<span style="margin-left:8px;background:rgba(67,76,228,0.1);color:var(--blue);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;">' + TASKS.length + '</span></div>'
+    + '<button onclick="notifyAll()" style="background:var(--blue);color:white;border:none;border-radius:6px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;">Notificar todos</button>'
+    + '</div>'
+    + '<div style="background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06);">'
+    + '<table class="tasks-table" style="width:100%;">'
+    + '<thead><tr><th>Nodo</th><th>Acción solicitada</th><th>Equipo</th><th>Estado</th><th style="text-align:center">Acciones</th></tr></thead>'
+    + '<tbody id="tasksBody">';
+  TASKS.forEach((_, i) => { html += buildTaskRow(i); });
+  html += '</tbody></table></div>';
+  mount.innerHTML = html;
+}
+
+function notifyTask(i) {
+  TASKS[i].status = 'notified';
+  const row = document.getElementById('task-row-' + i);
+  if (row) {
+    const tmp = document.createElement('tbody');
+    tmp.innerHTML = buildTaskRow(i);
+    row.replaceWith(tmp.firstElementChild);
+  }
+}
+
+function notifyAll() {
+  TASKS.forEach((t, i) => {
+    if (t.status === 'pending') {
+      t.status = 'notified';
+      setTimeout(() => {
+        const row = document.getElementById('task-row-' + i);
+        if (row) { const tmp = document.createElement('tbody'); tmp.innerHTML = buildTaskRow(i); row.replaceWith(tmp.firstElementChild); }
+      }, i * 80);
+    }
+  });
+}
+
+// ============================================================
+// TABS
+// ============================================================
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ============================================================
+// CHAT / COPILOT
+// ============================================================
+let chatStarted = false;
+
+function hideWelcome() {
+  if (!chatStarted) {
+    chatStarted = true;
+    const ws = document.getElementById('welcomeState');
+    if (ws) ws.style.display = 'none';
+    const qa = document.getElementById('quickActions');
+    if (qa) qa.style.display = 'none';
+  }
+}
+
+function chatAppend(el) {
+  const chat = document.getElementById('chatArea');
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function addMsg(html, type) {
+  return new Promise(resolve => {
+    const div = document.createElement('div');
+    div.className = type === 'user' ? 'msg-user' : type === 'ctx' ? 'msg-context' : 'msg-bot';
+    div.innerHTML = html;
+    chatAppend(div);
+    setTimeout(resolve, 50);
+  });
+}
+
+function showTyping() {
+  const div = document.createElement('div');
+  div.className = 'typing-indicator'; div.id = 'typing-ind';
+  div.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+  chatAppend(div);
+  return div;
+}
+function hideTyping() { const t = document.getElementById('typing-ind'); if (t) t.remove(); }
+
+function addPills(pills) {
+  const div = document.createElement('div');
+  div.className = 'followup-pills';
+  pills.forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = 'followup-pill'; btn.textContent = p;
+    btn.onclick = () => { div.remove(); document.getElementById('chatInput').value = p; sendMessage(); };
+    div.appendChild(btn);
+  });
+  chatAppend(div);
+}
+
+async function sendMessage() {
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim(); if (!text) return;
+  inp.value = ''; hideWelcome();
+  await addMsg(text, 'user');
+  showTyping();
+  await new Promise(r => setTimeout(r, 1200));
+  hideTyping();
+  await addMsg('Entendido. Analizando tu consulta sobre <strong>"' + escHtml(text) + '"</strong>.<br><br>Los principales focos de atención son <strong>Fulfillment SP-01</strong> (108%), <strong>Linehaul Terrestre</strong> (105%) y <strong>Última Milla SP-01</strong> (104%). ¿Generamos un plan de acción?', 'bot');
+  addPills(['Ver plan de acción', 'Accionables prioritarios', 'Costo estimado']);
+}
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+async function handleQuickAction(action) {
+  hideWelcome();
+  const labels = { accionables:'Accionables prioritarios', red:'¿Cómo está la red hoy?', overflow:'¿Dónde hay riesgo de overflow?', costo:'Costo del diferimiento' };
+  await addMsg(labels[action], 'user');
+  showTyping();
+  await new Promise(r => setTimeout(r, 1200));
+  hideTyping();
+  const chat = document.getElementById('chatArea');
+
+  if (action === 'accionables') {
+    await addMsg('Identifiqué <strong>5 acciones críticas</strong> que requieren atención inmediata:', 'bot');
+    const cards = [
+      { node:'Fulfillment SP-01',   sat:108, action:'Solicitar 45 unidades adicionales urgente', team:'Ops Fulfillment', impact:'$2.8M' },
+      { node:'Última Milla SP-01',  sat:104, action:'Refuerzo de flotilla para D0-D1',          team:'Last Mile Ops',   impact:'$1.9M' },
+      { node:'Linehaul SP-RJ',      sat:102, action:'Activar capacidad contingente en ruta',    team:'Linehaul Ops',    impact:'$1.4M' },
+      { node:'Cross Docking SP-01', sat:96,  action:'Redistribuir volumen a XD alternativo',    team:'Supply Planning', impact:'$980k' },
+      { node:'Service Center RJ-01',sat:94,  action:'Notificar equipo para turno extra',        team:'SC Ops',          impact:'$720k' },
+    ];
+    for (const c of cards) {
+      const div = document.createElement('div');
+      div.className = 'task-card-chat';
+      div.innerHTML = '<div class="task-card-header"><span class="task-card-node">' + c.node + '</span><span class="sat-badge ' + (c.sat>100?'sat-overflow':'sat-critical') + '">' + c.sat + '%</span></div>'
+        + '<div class="task-card-action">' + c.action + '</div>'
+        + '<div class="task-card-footer"><span class="task-card-team">' + c.team + '</span>'
+        + '<div style="display:flex;align-items:center;gap:8px;"><span class="task-card-impact">' + c.impact + '</span>'
+        + '<button class="task-notify-btn" onclick="var b=this;b.textContent=\'Notificado\';b.style.background=\'#00A650\';b.disabled=true;">Notificar</button></div></div>';
+      chatAppend(div);
+      await new Promise(r => setTimeout(r, 100));
+    }
+    addPills(['¿Cuánto impacto total?', 'Ver todos los accionables', '¿Quién debe actuar?']);
+
+  } else if (action === 'red') {
+    const rows = [
+      { name:'Fulfillment',       sat:96,  color:'#F23D4F' },
+      { name:'Última Milla',      sat:98,  color:'#F23D4F' },
+      { name:'Linehaul Terr.',    sat:105, color:'#F23D4F' },
+      { name:'Cross Docking',     sat:88,  color:'#FF7733' },
+      { name:'Service Center',    sat:82,  color:'#FF7733' },
+      { name:'Primera Milla',     sat:78,  color:'#FFBF00' },
+      { name:'Sellers',           sat:72,  color:'#00A650' },
+      { name:'Linehaul Aéreo',    sat:68,  color:'#00A650' },
+    ];
+    const div = document.createElement('div');
+    div.className = 'network-summary';
+    div.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">'
+      + '<span style="font-size:13px;font-weight:700;">Estado general de la red</span>'
+      + '<span style="font-size:12px;font-weight:700;color:#F23D4F;">94% saturación</span></div>'
+      + '<div style="display:flex;gap:12px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border);">'
+      + '<div style="text-align:center;flex:1;"><div style="font-size:18px;font-weight:700;color:#F23D4F;">3</div><div style="font-size:10px;color:var(--text-secondary);">Nodos overflow</div></div>'
+      + '<div style="text-align:center;flex:1;"><div style="font-size:18px;font-weight:700;color:var(--blue);">$12.4M</div><div style="font-size:10px;color:var(--text-secondary);">Costo proyectado</div></div>'
+      + '<div style="text-align:center;flex:1;"><div style="font-size:18px;font-weight:700;color:#FF7733;">5</div><div style="font-size:10px;color:var(--text-secondary);">Nodos críticos</div></div>'
+      + '</div>'
+      + rows.map(r => '<div class="net-stat"><span style="font-size:11px;color:var(--text-secondary);width:110px;flex-shrink:0;">' + r.name + '</span>'
+        + '<div class="net-bar-wrap"><div class="net-bar" style="width:' + Math.min(r.sat,100) + '%;background:' + r.color + ';"></div></div>'
+        + '<span style="font-size:11px;font-weight:600;color:' + r.color + ';width:34px;text-align:right;">' + r.sat + '%</span></div>').join('');
+    chatAppend(div);
+    addPills(['¿Cómo mejorar la saturación?', 'Proyección para mañana', 'Ver accionables']);
+
+  } else if (action === 'overflow') {
+    await addMsg('Encontré <strong>3 nodos en situación de overflow</strong> que requieren acción inmediata:<br><br>'
+      + '<div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">'
+      + '<div style="background:rgba(242,61,79,0.06);border:1px solid rgba(242,61,79,0.2);border-radius:8px;padding:10px 12px;">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong>Linehaul Terrestre</strong><span class="sat-badge sat-overflow">105%</span></div>'
+      + '<div style="font-size:11px;color:var(--text-secondary);">⏱ Impacto crítico en <strong style="color:#F23D4F;">2.3h</strong> · Ruta SP-RJ comprometida</div></div>'
+      + '<div style="background:rgba(242,61,79,0.06);border:1px solid rgba(242,61,79,0.2);border-radius:8px;padding:10px 12px;">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong>Última Milla SP-01</strong><span class="sat-badge sat-overflow">98%</span></div>'
+      + '<div style="font-size:11px;color:var(--text-secondary);">⏱ Overflow en <strong style="color:#F23D4F;">4.1h</strong> · Zona Norte saturada</div></div>'
+      + '<div style="background:rgba(242,61,79,0.06);border:1px solid rgba(242,61,79,0.2);border-radius:8px;padding:10px 12px;">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong>Fulfillment SP-01</strong><span class="sat-badge sat-overflow">108%</span></div>'
+      + '<div style="font-size:11px;color:var(--text-secondary);">⏱ Ya en overflow · Capacidad excedida hace <strong style="color:#F23D4F;">1.2h</strong></div></div>'
+      + '</div>', 'bot');
+    addPills(['Activar contingencias', 'Ver impacto económico', 'Notificar equipos']);
+
+  } else if (action === 'costo') {
+    await addMsg('El diferimiento actual genera un costo estimado de <strong>$3.2M</strong> en las próximas 24h. Los principales focos:<br><br>'
+      + '<ul style="padding-left:16px;display:flex;flex-direction:column;gap:6px;margin-top:4px;">'
+      + '<li style="font-size:12px;color:var(--text-secondary);"><strong style="color:var(--text-primary);">Fulfillment SP-01</strong> — $1.1M por capacidad insuficiente en módulo B2. Riesgo de promesas incumplidas en Same Day.</li>'
+      + '<li style="font-size:12px;color:var(--text-secondary);"><strong style="color:var(--text-primary);">Linehaul Terrestre SP-RJ</strong> — $890k por no activar ruta contingente. Afecta 3,200 pedidos Next Day.</li>'
+      + '<li style="font-size:12px;color:var(--text-secondary);"><strong style="color:var(--text-primary);">Última Milla SP-01</strong> — $740k por falta de flotilla. Impacta zona Norte, 28% del volumen D0.</li>'
+      + '</ul>', 'bot');
+    addPills(['¿Cómo reducir el costo?', 'Proyección semanal', 'Ver accionables']);
+  }
+}
+
+// ============================================================
+// HEATMAP CELL CLICK → CONTEXT CARD
+// ============================================================
+function onCell(gid, name, day, sat, impact) {
+  hideWelcome();
+  const lvl = cellLevel(sat);
+  const lvlLabels = { overflow:'Overflow crítico', critical:'Saturación crítica', warning:'Saturación moderada', normal:'Operando normal', under:'Subutilizado' };
+  const lvlColors = { overflow:'#F23D4F', critical:'#FF7733', warning:'#92400E', normal:'#00A650', under:'#9C9EBF' };
+  const insights = {
+    overflow: 'Este nodo opera al ' + sat + '% de capacidad, superando el límite máximo. Se requiere acción inmediata para evitar desbordamiento y penalidades por SLA.',
+    critical: 'Con ' + sat + '% de saturación el nodo está en zona de riesgo. Sin intervención puede alcanzar overflow en las próximas horas.',
+    warning: 'Saturación del ' + sat + '%. El nodo opera con margen reducido. Monitorear de cerca para el período D' + day + '-D' + (day+2) + '.',
+    normal: 'Saturación del ' + sat + '%. El nodo opera dentro de parámetros normales. No se requiere acción inmediata.',
+    under: 'Saturación del ' + sat + '%. El nodo está subutilizado. Considerar reasignación de volumen desde nodos sobrecargados.',
+  };
+  const badgeCls = sat > 100 ? 'sat-overflow' : sat >= 75 ? 'sat-critical' : 'sat-normal';
+  const card = document.createElement('div');
+  card.className = 'msg-context';
+  card.innerHTML = '<div class="context-title">' + name + ' — D' + day + ' <span style="font-size:11px;color:var(--text-secondary);font-weight:400;">(' + dateLabel(day) + ')</span></div>'
+    + '<div class="context-row"><span class="context-label">Saturación</span><span class="sat-badge ' + badgeCls + '">' + sat + '%</span></div>'
+    + '<div class="context-row"><span class="context-label">Estado</span><span style="font-size:11px;font-weight:600;color:' + lvlColors[lvl] + ';">' + lvlLabels[lvl] + '</span></div>'
+    + '<div class="context-row"><span class="context-label">Impacto económico</span><span style="font-size:12px;font-weight:700;color:var(--blue);">' + fmtImpact(impact) + '</span></div>'
+    + '<div class="context-insight">' + insights[lvl] + '</div>';
+  chatAppend(card);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  buildHeatmap();
+  buildTasks();
+});
+</script>
+</body>
+</html>
